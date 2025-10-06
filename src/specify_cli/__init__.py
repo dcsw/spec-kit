@@ -77,6 +77,7 @@ AI_CHOICES = {
     "kilocode": "Kilo Code",
     "auggie": "Auggie CLI",
     "roo": "Roo Code",
+    "aider": "Aider CLI",
 }
 # Add script type choices
 SCRIPT_TYPE_CHOICES = {"sh": "POSIX Shell (bash/zsh)", "ps": "PowerShell"}
@@ -476,6 +477,27 @@ def download_template_from_github(ai_assistant: str, download_dir: Path, *, scri
     asset = matching_assets[0] if matching_assets else None
 
     if asset is None:
+        # Local test for aider
+        if ai_assistant == "aider":
+            local_dir = Path.resolve(Path.joinpath(Path(__file__).parent.parent.parent, ".genreleases"))
+            local_filename = f"spec-kit-template-{ai_assistant}-{script_type}-v0.0.55.zip"
+            local_zip = local_dir / local_filename
+            if local_zip.exists():
+                zip_path = local_zip
+                filename = local_filename
+                file_size = local_zip.stat().st_size
+                download_url = "local"
+                if verbose:
+                    console.print(f"[cyan]Using local template for testing:[/cyan] {filename}")
+                metadata = {
+                    "filename": filename,
+                    "size": file_size,
+                    "release": "v0.0.55-local",
+                    "asset_url": "local"
+                }
+                return zip_path, metadata
+            else:
+                console.print(f"[red]Local test zip not found: {local_zip}[/red]")
         console.print(f"[red]No matching release asset found[/red] for [bold]{ai_assistant}[/bold] (expected pattern: [bold]{pattern}[/bold])")
         asset_names = [a.get('name', '?') for a in assets]
         console.print(Panel("\n".join(asset_names) or "(no assets)", title="Available Assets", border_style="yellow"))
@@ -750,7 +772,7 @@ def ensure_executable_scripts(project_path: Path, tracker: StepTracker | None = 
 @app.command()
 def init(
     project_name: str = typer.Argument(None, help="Name for your new project directory (optional if using --here, or use '.' for current directory)"),
-    ai_assistant: str = typer.Option(None, "--ai", help="AI assistant to use: claude, gemini, copilot, cursor, qwen, opencode, codex, windsurf, kilocode, or auggie"),
+    ai_assistant: str = typer.Option(None, "--ai", help="AI assistant to use: claude, gemini, copilot, cursor, qwen, opencode, codex, windsurf, kilocode, auggie, roo, or aider"),
     script_type: str = typer.Option(None, "--script", help="Script type to use: sh or ps"),
     ignore_agent_tools: bool = typer.Option(False, "--ignore-agent-tools", help="Skip checks for AI agent tools like Claude Code"),
     no_git: bool = typer.Option(False, "--no-git", help="Skip git repository initialization"),
@@ -782,11 +804,14 @@ def init(
         specify init my-project --ai codex
         specify init my-project --ai windsurf
         specify init my-project --ai auggie
+        specify init my-project --ai roo
+        specify init my-project --ai aider
         specify init --ignore-agent-tools my-project
         specify init . --ai claude         # Initialize in current directory
         specify init .                     # Initialize in current directory (interactive AI selection)
         specify init --here --ai claude    # Alternative syntax for current directory
         specify init --here --ai codex
+        specify init --here --ai aider
         specify init --here
         specify init --here --force  # Skip confirmation when current directory not empty
     """
@@ -905,6 +930,10 @@ def init(
         elif selected_ai == "auggie":
             if not check_tool("auggie", "https://docs.augmentcode.com/cli/setup-auggie/install-auggie-cli"):
                 install_url = "https://docs.augmentcode.com/cli/setup-auggie/install-auggie-cli"
+                agent_tool_missing = True
+        elif selected_ai == "aider":
+            if not check_tool("aider", "https://aider.chat/"):
+                install_url = "https://aider.chat/"
                 agent_tool_missing = True
         # GitHub Copilot and Cursor checks are not needed as they're typically available in supported IDEs
 
@@ -1030,7 +1059,8 @@ def init(
         "kilocode": ".kilocode/",
         "auggie": ".augment/",
         "copilot": ".github/",
-        "roo": ".roo/"
+        "roo": ".roo/",
+        "aider": ".aider/"
     }
     
     if selected_ai in agent_folder_map:
@@ -1119,9 +1149,10 @@ def check():
     tracker.add("opencode", "opencode")
     tracker.add("codex", "Codex CLI")
     tracker.add("auggie", "Auggie CLI")
+    tracker.add("aider", "Aider CLI")
     
     git_ok = check_tool_for_tracker("git", tracker)
-    claude_ok = check_tool_for_tracker("claude", tracker)  
+    claude_ok = check_tool_for_tracker("claude", tracker)
     gemini_ok = check_tool_for_tracker("gemini", tracker)
     qwen_ok = check_tool_for_tracker("qwen", tracker)
     code_ok = check_tool_for_tracker("code", tracker)
@@ -1132,6 +1163,7 @@ def check():
     opencode_ok = check_tool_for_tracker("opencode", tracker)
     codex_ok = check_tool_for_tracker("codex", tracker)
     auggie_ok = check_tool_for_tracker("auggie", tracker)
+    aider_ok = check_tool_for_tracker("aider", tracker)
 
     console.print(tracker.render())
 

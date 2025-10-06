@@ -69,6 +69,7 @@ WINDSURF_FILE="$REPO_ROOT/.windsurf/rules/specify-rules.md"
 KILOCODE_FILE="$REPO_ROOT/.kilocode/rules/specify-rules.md"
 AUGGIE_FILE="$REPO_ROOT/.augment/rules/specify-rules.md"
 ROO_FILE="$REPO_ROOT/.roo/rules/specify-rules.md"
+AIDER_FILE="$REPO_ROOT/.aider/rules/specify-rules.md"
 
 # Template file
 TEMPLATE_FILE="$REPO_ROOT/.specify/templates/agent-file-template.md"
@@ -580,6 +581,9 @@ update_specific_agent() {
         roo)
             update_agent_file "$ROO_FILE" "Roo Code"
             ;;
+        aider)
+            update_agent_file "$AIDER_FILE" "Aider CLI"
+            ;;
         *)
             log_error "Unknown agent type '$agent_type'"
             log_error "Expected: claude|gemini|copilot|cursor|qwen|opencode|codex|windsurf|kilocode|auggie|roo"
@@ -639,6 +643,11 @@ update_all_existing_agents() {
     
     if [[ -f "$ROO_FILE" ]]; then
         update_agent_file "$ROO_FILE" "Roo Code"
+        found_agent=true
+    fi
+    
+    if [[ -f "$AIDER_FILE" ]]; then
+        update_agent_file "$AIDER_FILE" "Aider CLI"
         found_agent=true
     fi
     
